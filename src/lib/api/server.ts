@@ -3,12 +3,20 @@ import { cacheLife, cacheTag } from "next/cache";
 import { getBackendOrigin } from "@/config/server";
 import type {
   DashboardResponse,
+  DashboardParams,
   Bill,
   Account,
   Income,
   User,
   Config,
 } from "@/types";
+
+const DEFAULT_DASHBOARD_PARAMS: Required<DashboardParams> = {
+  limit: 5,
+  last_transactions: 1,
+  next_incomes: 3,
+  projection_months: 3,
+};
 
 async function fetchWithAuth<T>(
   path: string,
@@ -32,11 +40,24 @@ async function fetchWithAuth<T>(
   return res.json() as Promise<T>;
 }
 
-export async function getDashboardData(accessToken: string) {
+export async function getDashboardData(
+  accessToken: string,
+  params?: DashboardParams
+) {
   "use cache";
   cacheTag("dashboard");
   cacheLife("minutes");
-  return fetchWithAuth<DashboardResponse>("/api/dashboard", accessToken);
+  const merged = { ...DEFAULT_DASHBOARD_PARAMS, ...params };
+  const searchParams = new URLSearchParams({
+    limit: String(merged.limit),
+    last_transactions: String(merged.last_transactions),
+    next_incomes: String(merged.next_incomes),
+    projection_months: String(merged.projection_months),
+  });
+  return fetchWithAuth<DashboardResponse>(
+    `/api/dashboard?${searchParams}`,
+    accessToken
+  );
 }
 
 export async function getBillsServer(accessToken: string, params?: { is_active?: boolean }) {

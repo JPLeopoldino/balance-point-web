@@ -6,7 +6,6 @@ import { getAccessToken } from "@/lib/supabase/server";
 import {
   getDashboardData,
   getProfileServer,
-  getAccountsServer,
 } from "@/lib/api/server";
 
 function DashboardSkeleton() {
@@ -31,16 +30,19 @@ async function DashboardContent() {
   if (!accessToken) {
     redirect("/login");
   }
-  const [dashboard, user, accounts] = await Promise.all([
-    getDashboardData(accessToken),
+  const [dashboard, user] = await Promise.all([
+    getDashboardData(accessToken, {
+      limit: 5,
+      last_transactions: 5,
+      next_incomes: 3,
+      projection_months: 3,
+    }),
     getProfileServer(accessToken),
-    getAccountsServer(accessToken),
   ]);
   return (
     <DashboardPageClient
       initialDashboard={dashboard}
       initialUser={user}
-      initialAccounts={accounts}
     />
   );
 }

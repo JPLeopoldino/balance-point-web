@@ -7,12 +7,12 @@ import Link from "next/link";
 
 export default function UpcomingBills() {
   const { data: dashboard } = useDashboard();
-  const nextBill = dashboard?.next_bill;
+  const nextBills = dashboard?.next_bills ?? [];
 
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle>Upcoming Bill</CardTitle>
+        <CardTitle>Upcoming Bills</CardTitle>
         <Link
           href="/bills"
           className="text-sm text-primary hover:underline"
@@ -21,18 +21,27 @@ export default function UpcomingBills() {
         </Link>
       </CardHeader>
       <CardContent>
-        {nextBill ? (
-          <div>
-            <p className="text-2xl font-bold">
-              ${nextBill.amount.toLocaleString("en-US", { minimumFractionDigits: 2 })}
-            </p>
-            <p className="text-sm text-muted-foreground">{nextBill.name}</p>
-            <p className="text-sm text-muted-foreground">
-              Due: {format(new Date(nextBill.due_date), "MMM dd, yyyy")}
-            </p>
-          </div>
-        ) : (
+        {nextBills.length === 0 ? (
           <p className="text-muted-foreground">No upcoming bills</p>
+        ) : (
+          <ul className="space-y-3">
+            {nextBills.map((bill) => (
+              <li
+                key={bill.id}
+                className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3 last:border-0 last:pb-0"
+              >
+                <div>
+                  <p className="font-medium">{bill.name}</p>
+                  <p className="text-sm text-muted-foreground">
+                    Due: {format(new Date(bill.due_date), "MMM dd, yyyy")}
+                  </p>
+                </div>
+                <p className="text-lg font-semibold">
+                  ${bill.amount.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                </p>
+              </li>
+            ))}
+          </ul>
         )}
       </CardContent>
     </Card>

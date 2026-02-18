@@ -13,87 +13,22 @@ import {
 import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/store/authStore";
 import { supabase } from "@/lib/supabase/client";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 
-const navigation = [
+/** Main header nav: Dashboard, Carteiras, Bills (no Profile) */
+export const mainNav = [
+  { name: "Dashboard", href: "/dashboard", icon: IconLayoutDashboard },
+  { name: "Bills", href: "/bills", icon: IconFileText },
+  { name: "Wallets", href: "/wallets", icon: IconWallet },
+] as const;
+
+/** Mobile sheet nav: Dashboard, Wallets, Bills, Profile (display names for sheet) */
+export const sheetNav = [
   { name: "Dashboard", href: "/dashboard", icon: IconLayoutDashboard },
   { name: "Bills", href: "/bills", icon: IconFileText },
   { name: "Wallets", href: "/wallets", icon: IconWallet },
   { name: "Profile", href: "/profile", icon: IconUser },
 ];
-
-function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
-  const pathname = usePathname();
-
-  return (
-    <nav className="flex-1 px-4 py-6 space-y-1">
-      {navigation.map((item) => {
-        const isActive = pathname === item.href;
-        return (
-          <Link
-            key={item.name}
-            href={item.href}
-            onClick={onNavigate}
-            className={cn(
-              "flex items-center px-4 py-3 text-sm font-medium rounded-lg transition-colors",
-              isActive
-                ? "bg-primary/10 text-primary"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground"
-            )}
-          >
-            <item.icon className="mr-3 h-5 w-5 shrink-0" />
-            {item.name}
-          </Link>
-        );
-      })}
-    </nav>
-  );
-}
-
-export function Sidebar() {
-  const router = useRouter();
-  const logout = useAuthStore((state) => state.logout);
-
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    logout();
-    router.push("/login");
-  };
-
-  const sidebarContent = (
-    <>
-      <div className="flex items-center h-16 px-6 border-b border-sidebar-border">
-        <Link href="/dashboard" className="font-heading text-xl font-bold">
-          Balance Point
-        </Link>
-      </div>
-      <NavLinks />
-      <div className="p-4 border-t border-sidebar-border">
-        <Button
-          variant="ghost"
-          className="w-full justify-start"
-          onClick={handleLogout}
-        >
-          <IconLogout className="mr-3 h-5 w-5 shrink-0" />
-          Logout
-        </Button>
-      </div>
-    </>
-  );
-
-  return (
-    <>
-      {/* Desktop sidebar */}
-      <aside className="hidden md:flex md:w-64 md:flex-col border-r bg-card">
-        <div className="flex flex-col flex-1 min-h-0">
-          {sidebarContent}
-        </div>
-      </aside>
-
-      {/* Mobile: sheet trigger is in Navbar */}
-    </>
-  );
-}
 
 export function SidebarSheet({
   open,
@@ -118,7 +53,8 @@ export function SidebarSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="left" className="p-0 w-64">
+      <SheetContent side="right" className="p-0 w-64">
+        <SheetTitle className="sr-only">Menu</SheetTitle>
         <div className="flex flex-col h-full">
           <div className="flex items-center h-16 px-6 border-b">
             <Link href="/dashboard" onClick={handleNav} className="font-heading text-xl font-bold">
@@ -126,7 +62,7 @@ export function SidebarSheet({
             </Link>
           </div>
           <nav className="flex-1 px-4 py-6 space-y-1">
-            {navigation.map((item) => {
+            {sheetNav.map((item) => {
               const isActive = pathname === item.href;
               return (
                 <Link

@@ -1,11 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { getDashboard } from "@/lib/api/dashboard";
-import type { DashboardResponse } from "@/types";
+import type { DashboardResponse, DashboardParams } from "@/types";
 
-export function useDashboard(initialData?: DashboardResponse | null) {
+export function useDashboard(
+  initialData?: DashboardResponse | null,
+  params?: DashboardParams
+) {
   return useQuery({
-    queryKey: ["dashboard"],
-    queryFn: getDashboard,
+    queryKey: ["dashboard", params],
+    queryFn: () => getDashboard(params),
     initialData: initialData ?? undefined,
   });
 }

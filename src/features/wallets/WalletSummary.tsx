@@ -17,7 +17,7 @@ export function WalletSummary() {
 
   const totalMoney = dashboard?.total_money ?? 0;
   const availableMoney = dashboard?.available_money ?? 0;
-  const nextIncome = dashboard?.next_income ?? null;
+  const nextIncome = dashboard?.next_incomes?.[0] ?? null;
 
   return (
     <div className="space-y-4">

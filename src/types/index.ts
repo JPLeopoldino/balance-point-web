@@ -147,23 +147,45 @@ export interface AuthSession {
 }
 
 // Dashboard (GET /api/dashboard)
+export interface DashboardNextBill {
+  id: string;
+  name: string;
+  amount: number;
+  due_date: string;
+}
+
+export interface DashboardNextIncome {
+  id: string;
+  name: string;
+  amount: number;
+  next_date: string;
+}
+
+export interface DashboardBalanceProjectionMonth {
+  month: string;
+  income: number;
+  expenses: number;
+  projected_balance: number;
+}
+
+export interface DashboardParams {
+  limit?: number;
+  last_transactions?: number;
+  next_incomes?: number;
+  projection_months?: number;
+}
+
 export interface DashboardResponse {
   total_money: number;
   available_money: number;
+  available_money_current_month: number;
   available_credit: number;
   total_invested: number;
-  next_bill: {
-    id: string;
-    name: string;
-    amount: number;
-    due_date: string;
-  } | null;
-  next_income: {
-    id: string;
-    name: string;
-    amount: number;
-    next_date: string;
-  } | null;
+  active_accounts_count: number;
+  next_bills: DashboardNextBill[];
+  next_incomes: DashboardNextIncome[];
+  last_transactions: Transaction[];
+  balance_projection: DashboardBalanceProjectionMonth[];
 }
 
 // Account summary (GET /api/accounts/:id/summary)

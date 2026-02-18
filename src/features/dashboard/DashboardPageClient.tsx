@@ -11,9 +11,11 @@ import {
 import { format } from "date-fns";
 import MoneyChart from "@/features/dashboard/MoneyChart";
 import UpcomingBills from "@/features/dashboard/UpcomingBills";
+import { BalanceProjectionCard } from "@/features/dashboard/BalanceProjectionCard";
+import { NextPaymentCard } from "@/features/dashboard/NextPaymentCard";
+import { LastTransactionsCard } from "@/features/dashboard/LastTransactionsCard";
 import { useDashboard } from "@/hooks/useDashboard";
-import { useAccounts } from "@/hooks/useAccounts";
-import type { DashboardResponse, User, Account } from "@/types";
+import type { DashboardResponse, User } from "@/types";
 
 function StatsCard({
   title,
@@ -47,18 +49,16 @@ function StatsCard({
 export function DashboardPageClient({
   initialDashboard,
   initialUser,
-  initialAccounts,
 }: {
   initialDashboard: DashboardResponse | null;
   initialUser: User | null;
-  initialAccounts: Account[] | null;
 }) {
   const user = useAuthStore((state) => state.user);
   const displayUser = user ?? initialUser;
   const { data: dashboard } = useDashboard(initialDashboard);
-  const { data: accounts } = useAccounts(initialAccounts);
 
   const firstName = displayUser?.name?.split(" ")[0] || "there";
+  const nextIncome = dashboard?.next_incomes?.[0];
 
   return (
     <div className="space-y-6">
@@ -69,7 +69,7 @@ export function DashboardPageClient({
         </p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
         <StatsCard
           title="Total Money"
           value={dashboard?.total_money ?? 0}
@@ -80,6 +80,12 @@ export function DashboardPageClient({
           value={dashboard?.available_money ?? 0}
           icon={<IconWallet className="h-4 w-4 text-muted-foreground" />}
           description="After pending bills"
+        />
+        <StatsCard
+          title="Available this month"
+          value={dashboard?.available_money_current_month ?? 0}
+          icon={<IconWallet className="h-4 w-4 text-muted-foreground" />}
+          description="After current month bills"
         />
         <StatsCard
           title="Available Credit"
@@ -93,7 +99,17 @@ export function DashboardPageClient({
         />
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-6 grid-cols-1 lg:grid-cols-2">
+        <NextPaymentCard
+          nextBills={dashboard?.next_bills ?? []}
+          nextIncomes={dashboard?.next_incomes ?? []}
+        />
+        <BalanceProjectionCard
+          balanceProjection={dashboard?.balance_projection ?? []}
+        />
+      </div>
+
+      <div className="grid gap-6 grid-cols-1 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>Money Overview</CardTitle>
@@ -108,27 +124,30 @@ export function DashboardPageClient({
         <UpcomingBills />
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+        <LastTransactionsCard
+          lastTransactions={dashboard?.last_transactions ?? []}
+        />
         <Card>
           <CardHeader>
             <CardTitle>Next Income</CardTitle>
           </CardHeader>
           <CardContent>
-            {dashboard?.next_income ? (
+            {nextIncome ? (
               <div>
                 <p className="text-2xl font-bold">
                   $
-                  {dashboard.next_income.amount.toLocaleString("en-US", {
+                  {nextIncome.amount.toLocaleString("en-US", {
                     minimumFractionDigits: 2,
                   })}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  {dashboard.next_income.name}
+                  {nextIncome.name}
                 </p>
                 <p className="text-sm text-muted-foreground">
                   Expected:{" "}
                   {format(
-                    new Date(dashboard.next_income.next_date),
+                    new Date(nextIncome.next_date),
                     "MMM dd, yyyy"
                   )}
                 </p>
@@ -138,14 +157,13 @@ export function DashboardPageClient({
             )}
           </CardContent>
         </Card>
-
         <Card>
           <CardHeader>
             <CardTitle>Active Accounts</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-bold">
-              {accounts?.filter((a) => a.is_active).length ?? 0}
+              {dashboard?.active_accounts_count ?? 0}
             </p>
             <p className="text-sm text-muted-foreground">Total accounts</p>
           </CardContent>

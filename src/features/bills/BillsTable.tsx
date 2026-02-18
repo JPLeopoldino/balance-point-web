@@ -21,11 +21,25 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { format } from "date-fns";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
+import { format, startOfToday } from "date-fns";
 import {
   IconDotsVertical,
   IconCheck,
   IconX,
+  IconClock,
   IconArrowUp,
   IconArrowDown,
   IconArrowsSort,
@@ -47,19 +61,122 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { useUnpayBill, useDeleteBill } from "@/hooks/useBills";
-import { MarkAsPaidDialog } from "@/features/bills/MarkAsPaidDialog";
+import { usePayBill, useUnpayBill, useDeleteBill } from "@/hooks/useBills";
+import { useAccounts } from "@/hooks/useAccounts";
+
+const NO_DEDUCTION_VALUE = "__none__";
+
+const badgeButtonClass =
+  "cursor-pointer hover:opacity-90 transition-opacity inline-flex items-center";
+
+function BillStatusBadge({ bill }: { bill: Bill }) {
+  const [open, setOpen] = useState(false);
+  const [selectedAccountId, setSelectedAccountId] =
+    useState<string>(NO_DEDUCTION_VALUE);
+  const payBill = usePayBill();
+  const unpayBill = useUnpayBill();
+  const { data: accounts } = useAccounts();
+  const activeAccounts = accounts?.filter((a) => a.is_active) ?? [];
+
+  const isPaid = bill.is_paid;
+  const isOverdue =
+    !isPaid &&
+    bill.due_date &&
+    new Date(bill.due_date) < startOfToday();
+
+  const handleOpenChange = (next: boolean) => {
+    if (next) setSelectedAccountId(NO_DEDUCTION_VALUE);
+    setOpen(next);
+  };
+
+  const handleConfirmPay = () => {
+    setOpen(false);
+    payBill.mutate({
+      billId: bill.id,
+      ...(selectedAccountId &&
+        selectedAccountId !== NO_DEDUCTION_VALUE && {
+          accountId: selectedAccountId,
+        }),
+    });
+  };
+
+  if (isPaid) {
+    return (
+      <Badge
+        className={`bg-green-600 ${badgeButtonClass}`}
+        asChild
+      >
+        <button
+          type="button"
+          onClick={() => unpayBill.mutate(bill.id)}
+          disabled={unpayBill.isPending}
+        >
+          <IconCheck className="mr-1 h-3 w-3" /> Paid
+        </button>
+      </Badge>
+    );
+  }
+
+  const unpaidBadge = isOverdue ? (
+    <Badge className={`bg-amber-600 ${badgeButtonClass}`}>
+      <IconClock className="mr-1 h-3 w-3" /> Overdue
+    </Badge>
+  ) : (
+    <Badge variant="destructive" className={badgeButtonClass}>
+      <IconX className="mr-1 h-3 w-3" /> Unpaid
+    </Badge>
+  );
+
+  return (
+    <Popover open={open} onOpenChange={handleOpenChange}>
+      <PopoverTrigger asChild>
+        <button type="button" className="cursor-pointer">
+          {unpaidBadge}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="w-72" align="start">
+        <div className="space-y-3">
+          <div className="space-y-2">
+            <Label htmlFor={`pay-account-${bill.id}`}>Deduct from account</Label>
+            <Select
+              value={selectedAccountId}
+              onValueChange={setSelectedAccountId}
+            >
+              <SelectTrigger id={`pay-account-${bill.id}`} className="w-full">
+                <SelectValue placeholder="No deduction" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NO_DEDUCTION_VALUE}>
+                  No deduction
+                </SelectItem>
+                {activeAccounts.map((acc) => (
+                  <SelectItem key={acc.id} value={acc.id}>
+                    {acc.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-muted-foreground text-xs">
+              Leave as &quot;No deduction&quot; to only mark the bill paid
+              without affecting any account balance.
+            </p>
+          </div>
+          <Button onClick={handleConfirmPay} className="w-full" size="sm">
+            Mark as paid
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
 
 function BillRowActions({
   bill,
   onEdit,
-  onOpenPayDialog,
 }: {
   bill: Bill;
   onEdit: (bill: Bill) => void;
-  onOpenPayDialog: (bill: Bill) => void;
 }) {
-  const unpayBill = useUnpayBill();
   const deleteBill = useDeleteBill();
 
   return (
@@ -70,18 +187,6 @@ function BillRowActions({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {bill.is_paid ? (
-          <DropdownMenuItem
-            onClick={() => unpayBill.mutate(bill.id)}
-            disabled={unpayBill.isPending}
-          >
-            Mark as Unpaid
-          </DropdownMenuItem>
-        ) : (
-          <DropdownMenuItem onClick={() => onOpenPayDialog(bill)}>
-            Mark as Paid
-          </DropdownMenuItem>
-        )}
         <DropdownMenuItem onClick={() => onEdit(bill)}>Edit</DropdownMenuItem>
         <AlertDialog>
           <AlertDialogTrigger asChild>
@@ -125,8 +230,6 @@ export default function BillsTable({
   isLoading: boolean;
   onEdit: (bill: Bill) => void;
 }) {
-  const [payDialogBill, setPayDialogBill] = useState<Bill | null>(null);
-
   const columns: ColumnDef<Bill>[] = [
     {
       accessorKey: "name",
@@ -186,27 +289,12 @@ export default function BillsTable({
     {
       id: "status",
       header: "Status",
-      cell: ({ row }) => {
-        const isPaid = row.original.is_paid;
-        return isPaid ? (
-          <Badge className="bg-green-600">
-            <IconCheck className="mr-1 h-3 w-3" /> Paid
-          </Badge>
-        ) : (
-          <Badge variant="destructive">
-            <IconX className="mr-1 h-3 w-3" /> Unpaid
-          </Badge>
-        );
-      },
+      cell: ({ row }) => <BillStatusBadge bill={row.original} />,
     },
     {
       id: "actions",
       cell: ({ row }) => (
-        <BillRowActions
-          bill={row.original}
-          onEdit={onEdit}
-          onOpenPayDialog={setPayDialogBill}
-        />
+        <BillRowActions bill={row.original} onEdit={onEdit} />
       ),
     },
   ];
@@ -229,11 +317,6 @@ export default function BillsTable({
 
   return (
     <div className="space-y-4">
-      <MarkAsPaidDialog
-        bill={payDialogBill}
-        open={!!payDialogBill}
-        onOpenChange={(open) => !open && setPayDialogBill(null)}
-      />
       <div className="rounded-md border">
         <Table>
           <TableHeader>

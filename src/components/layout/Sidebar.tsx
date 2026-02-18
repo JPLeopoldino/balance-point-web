@@ -63,7 +63,7 @@ export function Sidebar() {
   const sidebarContent = (
     <>
       <div className="flex items-center h-16 px-6 border-b border-sidebar-border">
-        <Link href="/dashboard" className="text-xl font-bold">
+        <Link href="/dashboard" className="font-heading text-xl font-bold">
           Balance Point
         </Link>
       </div>
@@ -121,7 +121,7 @@ export function SidebarSheet({
       <SheetContent side="left" className="p-0 w-64">
         <div className="flex flex-col h-full">
           <div className="flex items-center h-16 px-6 border-b">
-            <Link href="/dashboard" onClick={handleNav} className="text-xl font-bold">
+            <Link href="/dashboard" onClick={handleNav} className="font-heading text-xl font-bold">
               Balance Point
             </Link>
           </div>

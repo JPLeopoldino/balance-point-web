@@ -39,8 +39,23 @@ export async function deleteBill(id: string): Promise<void> {
   await apiClient.delete(`/bills/${id}`);
 }
 
-export async function payBill(id: string): Promise<Transaction> {
-  const { data } = await apiClient.post<Transaction>(`/bills/${id}/pay`);
+export interface PayBillBody {
+  account_id?: string;
+}
+
+export interface PayBillResponse {
+  bill: Bill;
+  transaction?: Transaction;
+}
+
+export async function payBill(
+  id: string,
+  body?: PayBillBody
+): Promise<PayBillResponse> {
+  const { data } = await apiClient.post<PayBillResponse>(
+    `/bills/${id}/pay`,
+    body ?? {}
+  );
   return data;
 }
 

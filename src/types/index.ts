@@ -104,7 +104,8 @@ export interface Bill {
   auto_pay: boolean;
   created_at: string;
   updated_at: string;
-  is_paid?: boolean;
+  is_paid: boolean;
+  paid_at: string | null
 }
 
 // Transaction

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   useReactTable,
   getCoreRowModel,
@@ -46,16 +47,18 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { usePayBill, useUnpayBill, useDeleteBill } from "@/hooks/useBills";
+import { useUnpayBill, useDeleteBill } from "@/hooks/useBills";
+import { MarkAsPaidDialog } from "@/features/bills/MarkAsPaidDialog";
 
 function BillRowActions({
   bill,
   onEdit,
+  onOpenPayDialog,
 }: {
   bill: Bill;
   onEdit: (bill: Bill) => void;
+  onOpenPayDialog: (bill: Bill) => void;
 }) {
-  const payBill = usePayBill();
   const unpayBill = useUnpayBill();
   const deleteBill = useDeleteBill();
 
@@ -75,10 +78,7 @@ function BillRowActions({
             Mark as Unpaid
           </DropdownMenuItem>
         ) : (
-          <DropdownMenuItem
-            onClick={() => payBill.mutate(bill.id)}
-            disabled={payBill.isPending}
-          >
+          <DropdownMenuItem onClick={() => onOpenPayDialog(bill)}>
             Mark as Paid
           </DropdownMenuItem>
         )}
@@ -125,6 +125,8 @@ export default function BillsTable({
   isLoading: boolean;
   onEdit: (bill: Bill) => void;
 }) {
+  const [payDialogBill, setPayDialogBill] = useState<Bill | null>(null);
+
   const columns: ColumnDef<Bill>[] = [
     {
       accessorKey: "name",
@@ -200,7 +202,11 @@ export default function BillsTable({
     {
       id: "actions",
       cell: ({ row }) => (
-        <BillRowActions bill={row.original} onEdit={onEdit} />
+        <BillRowActions
+          bill={row.original}
+          onEdit={onEdit}
+          onOpenPayDialog={setPayDialogBill}
+        />
       ),
     },
   ];
@@ -223,6 +229,11 @@ export default function BillsTable({
 
   return (
     <div className="space-y-4">
+      <MarkAsPaidDialog
+        bill={payDialogBill}
+        open={!!payDialogBill}
+        onOpenChange={(open) => !open && setPayDialogBill(null)}
+      />
       <div className="rounded-md border">
         <Table>
           <TableHeader>

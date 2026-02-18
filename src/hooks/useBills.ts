@@ -89,11 +89,23 @@ export function useDeleteBill() {
   });
 }
 
+export type PayBillInput =
+  | string
+  | { billId: string; accountId?: string };
+
 export function usePayBill() {
   const queryClient = useQueryClient();
   const router = useRouter();
   return useMutation({
-    mutationFn: payBill,
+    mutationFn: (input: PayBillInput) => {
+      const billId = typeof input === "string" ? input : input.billId;
+      const accountId =
+        typeof input === "string" ? undefined : input.accountId;
+      return payBill(
+        billId,
+        accountId ? { account_id: accountId } : undefined
+      );
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["bills"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
